@@ -32,7 +32,6 @@
     <section>
         <article>
             <pre class="prettyprint source linenums"><code>&lt;?php
-
 /**
  * WP Admin Class
  * conditionally loads classes for WP Admin.
@@ -40,7 +39,7 @@
  * @author   Paul Kilmurray &lt;paul@kilbot.com.au>
  *
  * @see     http://www.wcpos.com
- * @package WCPOS\Admin
+ * @package WCPOS\WooCommercePOS
  */
 
 namespace WCPOS\WooCommercePOS;
@@ -57,7 +56,8 @@ use WCPOS\WooCommercePOS\Admin\Plugins;
 use WCPOS\WooCommercePOS\Admin\Products\List_Products;
 use WCPOS\WooCommercePOS\Admin\Products\Single_Product;
 use WCPOS\WooCommercePOS\Admin\Settings;
-use WCPOS\WooCommercePOS\Admin\Updaters\Pro_Plugin_Updater;
+use WCPOS\WooCommercePOS\Admin\Templates\Single_Template;
+use WP_Screen;
 
 /**
  * Admin class.
@@ -94,14 +94,15 @@ class Admin {
 
 		// register the screen handlers.
 		$this->screen_handlers = array(
-			'options-permalink' => Permalink::class,
-			'product' => Single_Product::class,
-			'edit-product' => List_Products::class,
-			'shop_order' => Single_Order::class,
-			'edit-shop_order' => List_Orders::class,
-			'plugins' => Plugins::class,
+			'options-permalink'          => Permalink::class,
+			'product'                    => Single_Product::class,
+			'edit-product'               => List_Products::class,
+			'shop_order'                 => Single_Order::class,
+			'edit-shop_order'            => List_Orders::class,
+			'plugins'                    => Plugins::class,
+			'wcpos_template'             => Single_Template::class,
 			'woocommerce_page_wc-orders' => array( $this, 'handle_wc_hpos_orders_screen' ),
-			'woocommerce_page_wc-admin' => array( $this, 'handle_wc_analytics_screen' ),
+			'woocommerce_page_wc-admin'  => array( $this, 'handle_wc_analytics_screen' ),
 		);
 	}
 
@@ -110,7 +111,6 @@ class Admin {
 	 */
 	public function init(): void {
 		new Notices();
-		new Pro_Plugin_Updater();
 	}
 
 	/**
@@ -123,9 +123,7 @@ class Admin {
 			'settings' => $menu->settings_screen_id,
 		);
 
-		/**
-		 * Add the settings screen using the WooCommerce POS menu ID.
-		 */
+		// Add the settings screen using the WCPOS menu ID.
 		$this->screen_handlers[ $this->menu_ids['settings'] ] = Settings::class;
 	}
 
@@ -134,27 +132,27 @@ class Admin {
 	 *
 	 * @TODO - I need to register the instances to allow remove_action/remove_filter.
 	 *
-	 * @param \WP_Screen $current_screen Current screen object.
+	 * @param WP_Screen $current_screen Current screen object.
 	 */
 	public function current_screen( $current_screen ): void {
-		/**
-		 * Backwards compatibility for WooCommerce POS Pro 1.4.2 and below.
+		/*
+		 * Backwards compatibility for WCPOS Pro 1.4.2 and below.
 		 * DO NOT USE THIS!
 		 *
-		 * @TODO: Remove in WooCommerce POS 2.0.0.
+		 * @TODO: Remove in WCPOS 2.0.0.
 		 */
 		$this->screen_handlers['product'] = apply_filters( 'woocommerce_pos_single_product_admin_class', Single_Product::class );
 
 		/**
-		 * Filters the screen handlers for WooCommerce POS admin screens.
+		 * Filters the screen handlers for WCPOS admin screens.
 		 *
 		 * @hook woocommerce_pos_admin_screen_handlers
 		 *
 		 * @since 1.4.10
 		 *
-		 * @param array       $handlers       Associative array of screen IDs and their corresponding handlers.
-		 *                                    Handler can be a class name or a callback array.
-		 * @param \WP_Screen  $current_screen The current WP_Screen object being loaded in the admin.
+		 * @param array     $handlers       Associative array of screen IDs and their corresponding handlers.
+		 *                                  Handler can be a class name or a callback array.
+		 * @param WP_Screen $current_screen The current WP_Screen object being loaded in the admin.
 		 */
 		$handlers = apply_filters( 'woocommerce_pos_admin_screen_handlers', $this->screen_handlers, $current_screen );
 
@@ -162,8 +160,8 @@ class Admin {
 		if ( isset( $handlers[ $current_screen->id ] ) ) {
 			$handler = $handlers[ $current_screen->id ];
 
-			if ( is_array( $handler ) &amp;&amp; method_exists( $handler[0], $handler[1] ) ) {
-				call_user_func( $handler );
+			if ( \is_array( $handler ) &amp;&amp; method_exists( $handler[0], $handler[1] ) ) {
+				\call_user_func( $handler );
 			} elseif ( class_exists( $handler ) ) {
 				new $handler();
 			}
@@ -171,9 +169,9 @@ class Admin {
 	}
 
 	/**
-	 *
+	 * Handle WooCommerce HPOS orders screen.
 	 */
-	public function handle_wc_hpos_orders_screen() {
+	public function handle_wc_hpos_orders_screen(): void {
 		if ( isset( $_GET['action'] ) &amp;&amp; 'edit' === $_GET['action'] ) {
 			new HPOS_Single_Order();
 		} else {
@@ -182,9 +180,9 @@ class Admin {
 	}
 
 	/**
-	 *
+	 * Handle WooCommerce analytics screen.
 	 */
-	public function handle_wc_analytics_screen() {
+	public function handle_wc_analytics_screen(): void {
 		if ( class_exists( '\Automattic\WooCommerce\Admin\PageController' ) ) {
 			$wc_admin_page_controller = PageController::get_instance();
 			if ( $wc_admin_page_controller ) {
@@ -208,7 +206,7 @@ class Admin {
 
 
     <footer>
-		<a href="https://wcpos.com/">WooCommerce POS</a> &bull;
+		<a href="https://wcpos.com/">WCPOS</a> &bull;
 		<a href="https://github.com/wcpos/woocommerce-pos/">GitHub</a> &bull;
 		<a href="https://github.com/wcpos/discord">Discord Chat</a>
 	</footer>
@@ -217,7 +215,7 @@ class Admin {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Actions</h3><ul><li><a href="woocommerce_pos_admin_screen_handlers.html">woocommerce_pos_admin_screen_handlers</a></li></ul><h3>Filters</h3><ul><li><a href="woocommerce_pos_admin_notices.html">woocommerce_pos_admin_notices</a></li><li><a href="woocommerce_pos_inline_vars.html">woocommerce_pos_inline_vars</a></li><li><a href="woocommerce_pos_jwt_auth_expire.html">woocommerce_pos_jwt_auth_expire</a></li><li><a href="woocommerce_pos_jwt_auth_not_before.html">woocommerce_pos_jwt_auth_not_before</a></li><li><a href="woocommerce_pos_jwt_auth_token_before_dispatch.html">woocommerce_pos_jwt_auth_token_before_dispatch</a></li><li><a href="woocommerce_pos_jwt_auth_token_before_sign.html">woocommerce_pos_jwt_auth_token_before_sign</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Actions</h3><ul><li><a href="woocommerce_pos_admin_screen_handlers.html">woocommerce_pos_admin_screen_handlers</a></li><li><a href="woocommerce_pos_content_security_policy.html">woocommerce_pos_content_security_policy</a></li><li><a href="woocommerce_pos_development_mode.html">woocommerce_pos_development_mode</a></li><li><a href="woocommerce_pos_template_allow_dangerous_function.html">woocommerce_pos_template_allow_dangerous_function</a></li><li><a href="woocommerce_pos_template_dangerous_functions.html">woocommerce_pos_template_dangerous_functions</a></li></ul><h3>Filters</h3><ul><li><a href="woocommerce_pos_active_receipt_template.html">woocommerce_pos_active_receipt_template</a></li><li><a href="woocommerce_pos_admin_notices.html">woocommerce_pos_admin_notices</a></li><li><a href="woocommerce_pos_inline_vars.html">woocommerce_pos_inline_vars</a></li><li><a href="woocommerce_pos_jwt_access_token_expire.html">woocommerce_pos_jwt_access_token_expire</a></li><li><a href="woocommerce_pos_jwt_refresh_token_before_sign.html">woocommerce_pos_jwt_refresh_token_before_sign</a></li><li><a href="woocommerce_pos_jwt_refresh_token_expire.html">woocommerce_pos_jwt_refresh_token_expire</a></li><li><a href="woocommerce_pos_locate_template.html">woocommerce_pos_locate_template</a></li><li><a href="woocommerce_pos_wp_overnight_pdf_templates_enabled.html">woocommerce_pos_wp_overnight_pdf_templates_enabled</a></li></ul>
 </nav>
 
 <br class="clear">
